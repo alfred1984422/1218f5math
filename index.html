@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2025年12月15日 互動數學作業 (含評分)</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --success: #28a745;
+            --error: #dc3545;
+            --bg: #f8f9fa;
+            --card: #ffffff;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            padding: 30px;
+            position: relative;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e9ecef;
+            border-radius: 5px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .question-card {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        .question-card.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            border-left: 5px solid var(--primary);
+            padding-left: 15px;
+        }
+        .step-container {
+            background: #f1f8ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #d0e3f5;
+        }
+        .step-title {
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 10px;
+            display: block;
+        }
+        input[type="number"], input[type="text"] {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            width: 150px;
+            margin-right: 10px;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-submit {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-submit:hover {
+            background: #357abd;
+        }
+        .btn-hint {
+            background: #ffc107;
+            color: #333;
+            margin-left: 10px;
+        }
+        .feedback {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 6px;
+            display: none;
+        }
+        .feedback.correct {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+        .feedback.wrong {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+        .hint-box {
+            margin-top: 10px;
+            padding: 10px;
+            background: #fff3cd;
+            color: #856404;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            display: none;
+            border-left: 4px solid #ffc107;
+        }
+        .final-screen {
+            text-align: center;
+            display: none;
+        }
+        .stat-box {
+            background: #f8f9fa;
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 8px;
+            text-align: left;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .score-display {
+            font-size: 1.5rem;
+            color: var(--primary);
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        .log-item {
+            padding: 5px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .log-item.perfect { color: green; }
+        .log-item.struggled { color: orange; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>2025年12月15日 數學作業互動練習</h1>
+    
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div id="quizContainer">
+        </div>
+
+    <div id="finalScreen" class="final-screen">
+        <h2>🎉 作業完成！</h2>
+        <div id="scoreArea" class="score-display">
+            </div>
+        <div class="stat-box" id="resultLog">
+            </div>
+        <p>請截圖此畫面（含錯誤統計）作為作業繳交憑證。</p>
+    </div>
+</div>
+
+<script>
+    // 題目資料庫 (排除第2題與第8題)
+    const questions = [
+        {
+            id: 1,
+            title: "Q1. 猜拳遊戲概率",
+            desc: "甲、乙兩人玩錘子、剪刀、布的猜拳遊戲，假設兩人都隨機出拳。",
+            steps: [
+                {
+                    prompt: "首先，思考樣本空間。甲有3種出法，乙有3種出法。請問總共有幾種可能的出拳組合（樣本點總數）？",
+                    answer: "9",
+                    hint: "應用乘法原理：3 × 3 = ?",
+                    type: "number"
+                },
+                {
+                    prompt: "在這些組合中，有多少種情形是「平局」（即甲乙出一樣的拳）？",
+                    answer: "3",
+                    hint: "想想看：(石頭,石頭), (剪刀,剪刀)...還有哪種？",
+                    type: "number"
+                },
+                {
+                    prompt: "接著思考「甲不輸」。這包含「甲贏」和「平局」。請問甲不輸的情形共有幾種？",
+                    answer: "6",
+                    hint: "甲贏有3種 (石頭贏剪刀等)，平局有3種。加起來是多少？",
+                    type: "number"
+                },
+                {
+                    prompt: "最後，請輸入「甲不輸」的概率 (分數形式，例如 1/2)：",
+                    answer: "2/3",
+                    hint: "概率 = (甲不輸的次數) / (總次數)。即 6/9 化簡。",
+                    type: "text"
+                }
+            ]
+        },
+        {
+            id: 3,
+            title: "Q3. 選擇題全錯概率",
+            desc: "學生做兩道選擇題，每題4個選項，只有1個正確。隨機填寫兩個答案。",
+            steps: [
+                {
+                    prompt: "這是一個古典概型問題。兩道題，每題4個選項，總共有多少種答題組合？",
+                    answer: "16",
+                    hint: "4 × 4 = ?",
+                    type: "number"
+                },
+                {
+                    prompt: "如果不看正確答案，單看「選錯」，每道題有幾個「錯誤」選項？",
+                    answer: "3",
+                    hint: "4個選項中只有1個對，剩下的都是錯的。",
+                    type: "number"
+                },
+                {
+                    prompt: "那麼，兩道題「都選錯」的組合有多少種？",
+                    answer: "9",
+                    hint: "第1題選錯(3種) 且 第2題選錯(3種)。運用乘法原理。",
+                    type: "number"
+                },
+                {
+                    prompt: "結論：兩個答案都選錯的概率是多少？(分數，如 3/4)",
+                    answer: "9/16",
+                    hint: "P = (都錯的組合數) / (總組合數)",
+                    type: "text"
+                }
+            ]
+        },
+        {
+            id: 4,
+            title: "Q4. 撲克牌概率",
+            desc: "從一副去掉大小王的52張牌中任取5張。",
+            steps: [
+                {
+                    prompt: "第(1)小題：求「至少有一張黑桃」的概率。直接算很難，我們通常用什麼方法？(輸入 1 或 2)<br>1. 直接枚舉所有情況<br>2. 用 1 減去「一張黑桃都沒有」的概率",
+                    answer: "2",
+                    hint: "這叫「對立事件」法。正面算要算1張、2張...5張黑桃，太麻煩。",
+                    type: "number"
+                },
+                {
+                    prompt: "如果用對立事件法，請問52張牌中，有多少張「非黑桃」？",
+                    answer: "39",
+                    hint: "52 - 13 (黑桃數量) = ?",
+                    type: "number"
+                },
+                {
+                    prompt: "第(2)小題：求「至少有一個對子」。若要用對立事件，就是求「5張牌點數都不同」的概率。請問取5張點數都不同的「數字組合」有多少種選法？(提示：從13個數字選5個)",
+                    answer: "1287",
+                    hint: "計算 C(13, 5) = (13*12*11*10*9) / (5*4*3*2*1)",
+                    type: "number"
+                }
+            ]
+        },
+        {
+            id: 5,
+            title: "Q5. 六一兒童節座位問題",
+            desc: "A,B,C,D 四人隨機坐 a,b,c,d 四個座位。",
+            steps: [
+                {
+                    prompt: "這是典型的排列組合題。4個人隨便坐，總共有多少種坐法？(全排列)",
+                    answer: "24",
+                    hint: "4! = 4 × 3 × 2 × 1",
+                    type: "number"
+                },
+                {
+                    prompt: "第(2)小題求「都沒坐在自己位子上」(錯排問題)。請列舉一下，如果A坐b位子，B坐a位子，剩下C,D交換，這算1種。請問總共有幾種「完全錯排」？",
+                    answer: "9",
+                    hint: "錯排公式或列舉：3 × (1 + 1 + 1)... 參考詳解列舉法：9種。",
+                    type: "number"
+                },
+                {
+                    prompt: "第(3)小題：恰好有1人坐在自己位子上。這意味著選定1人坐對，剩下3人錯排。請問共有幾種這種情況？",
+                    answer: "8",
+                    hint: "選1人坐對有 C(4,1)=4種。剩下3人錯排有2種。4 × 2 = ?",
+                    type: "number"
+                }
+            ]
+        },
+        {
+            id: 6,
+            title: "Q6. 電話接聽概率",
+            desc: "電話響第1,2,3,4聲被接的概率分別為 0.1, 0.2, 0.3, 0.35。",
+            steps: [
+                {
+                    prompt: "第(1)小題：「在響5聲之前被接」意味著響第1,2,3或4聲被接。這些是互斥事件。請計算其總概率。",
+                    answer: "0.95",
+                    hint: "P(A) = 0.1 + 0.2 + 0.3 + 0.35",
+                    type: "number"
+                },
+                {
+                    prompt: "第(2)小題：「響4聲而不被接」。注意：這是「在響5聲之前被接」的對立事件。概率是多少？",
+                    answer: "0.05",
+                    hint: "1 - 0.95 = ?",
+                    type: "number"
+                }
+            ]
+        },
+        {
+            id: 7,
+            title: "Q7. 撥號問題",
+            desc: "忘記最後一位號碼，隨意撥號，不重複。",
+            steps: [
+                {
+                    prompt: "第(1)小題：第3次才接通。這代表第1次失敗，第2次失敗，第3次成功。第1次失敗的概率是 9/10。那第2次失敗的概率是？(注意：不重複，分母變了)",
+                    answer: "8/9",
+                    hint: "剩9個號碼，其中8個是錯的。",
+                    type: "text"
+                },
+                {
+                    prompt: "承上，第3次成功的概率是 1/8。請計算 P(第3次才通) = 9/10 × 8/9 × 1/8 的結果。",
+                    answer: "1/10",
+                    hint: "約分後計算。",
+                    type: "text"
+                }
+            ]
+        },
+        {
+            id: 9,
+            title: "Q9. 並聯電路概率",
+            desc: "兩個開關並聯，每個閉合概率為 0.9。只要有一個閉合線路就工作。",
+            steps: [
+                {
+                    prompt: "並聯電路適合用「對立事件」思考。線路「不工作」代表兩個開關都斷開。請問一個開關「不閉合」的概率是多少？",
+                    answer: "0.1",
+                    hint: "1 - 0.9 = ?",
+                    type: "number"
+                },
+                {
+                    prompt: "兩個開關獨立，同時不閉合的概率是多少？",
+                    answer: "0.01",
+                    hint: "0.1 × 0.1",
+                    type: "number"
+                },
+                {
+                    prompt: "最後，線路正常工作(至少一個閉合)的概率是多少？",
+                    answer: "0.99",
+                    hint: "1 - (都壞掉的概率)",
+                    type: "number"
+                }
+            ]
+        },
+        {
+            id: 10,
+            title: "Q10. 三個臭皮匠 vs 諸葛亮",
+            desc: "證明三個臭皮匠(解出率 0.5, 0.48, 0.45) 合力是否勝過諸葛亮 (0.8)。",
+            steps: [
+                {
+                    prompt: "要「合力解出」意味著「至少有一人解出」。我們計算反面：「三人都沒解出」的概率。A沒解出的概率是 0.5。請問 B (0.48) 沒解出的概率是多少？",
+                    answer: "0.52",
+                    hint: "1 - 0.48",
+                    type: "number"
+                },
+                {
+                    prompt: "C (0.45) 沒解出的概率是 0.55。請計算三人都失敗的概率：0.5 × 0.52 × 0.55 = ?",
+                    answer: "0.143",
+                    hint: "直接相乘。",
+                    type: "number"
+                },
+                {
+                    prompt: "所以，臭皮匠們解出問題的概率是 1 - 0.143 = 0.857。這比 0.8 大嗎？(輸入 是 或 否)",
+                    answer: "是",
+                    hint: "0.857 > 0.8",
+                    type: "text"
+                }
+            ]
+        }
+    ];
+
+    let currentQIndex = 0;
+    let currentStepIndex = 0;
+    let stepMistakes = 0; // 當前步驟錯誤計數
+    let scoreLog = [];
+
+    const container = document.getElementById('quizContainer');
+    const progressBar = document.getElementById('progressFill');
+
+    function renderQuestion() {
+        if (currentQIndex >= questions.length) {
+            showFinalScreen();
+            return;
+        }
+
+        const q = questions[currentQIndex];
+        const step = q.steps[currentStepIndex];
+        const progress = ((currentQIndex) / questions.length) * 100;
+        progressBar.style.width = `${progress}%`;
+
+        let html = `
+            <div class="question-card active">
+                <div class="question-text">
+                    ${q.title}<br>
+                    <small style="font-weight:400; color:#666;">${q.desc}</small>
+                </div>
+                
+                <div class="step-container">
+                    <span class="step-title">步驟 ${currentStepIndex + 1} / ${q.steps.length}</span>
+                    <p>${step.prompt}</p>
+                    <div style="display:flex; align-items:center; flex-wrap:wrap;">
+                        <input type="${step.type === 'number' ? 'number' : 'text'}" 
+                               id="answerInput" 
+                               placeholder="輸入答案" 
+                               autocomplete="off">
+                        <button class="btn-submit" onclick="checkAnswer()">提交</button>
+                        <button class="btn-hint" onclick="showHint()">💡 提示</button>
+                    </div>
+                    <div id="hintBox" class="hint-box">${step.hint}</div>
+                    <div id="feedback" class="feedback"></div>
+                </div>
+            </div>
+        `;
+
+        container.innerHTML = html;
+        stepMistakes = 0; // 重置該步驟錯誤計數
+        
+        // 綁定 Enter 鍵
+        document.getElementById("answerInput").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                checkAnswer();
+            }
+        });
+    }
+
+    function showHint() {
+        document.getElementById('hintBox').style.display = 'block';
+    }
+
+    function checkAnswer() {
+        const input = document.getElementById('answerInput');
+        const feedback = document.getElementById('feedback');
+        const currentQ = questions[currentQIndex];
+        const currentStep = currentQ.steps[currentStepIndex];
+        
+        let userVal = input.value.trim();
+        let correctVal = currentStep.answer;
+
+        let isCorrect = false;
+        
+        // 處理分數或文字比對 (去除空白)
+        if (userVal.replace(/\s/g, '') === correctVal.replace(/\s/g, '')) {
+            isCorrect = true;
+        } 
+        // 處理數字 (允許小數點後兩位的誤差)
+        else if (currentStep.type === 'number') {
+            if (Math.abs(parseFloat(userVal) - parseFloat(correctVal)) < 0.01) {
+                isCorrect = true;
+            }
+        }
+
+        if (isCorrect) {
+            feedback.className = "feedback correct";
+            feedback.innerHTML = "✅ 正確！思考脈絡很清晰。";
+            input.disabled = true;
+            
+            // 記錄分數與錯誤次數
+            scoreLog.push({
+                q: currentQ.title,
+                step: `Step ${currentStepIndex + 1}`,
+                mistakes: stepMistakes
+            });
+
+            setTimeout(() => {
+                nextStep();
+            }, 1000);
+        } else {
+            stepMistakes++; // 增加錯誤計數
+            feedback.className = "feedback wrong";
+            feedback.innerHTML = `❌ 答案不對。(目前此步驟累積錯誤：${stepMistakes}次) <br>請查看提示再試一次。`;
+            showHint(); 
+        }
+    }
+
+    function nextStep() {
+        const q = questions[currentQIndex];
+        if (currentStepIndex < q.steps.length - 1) {
+            currentStepIndex++;
+            renderQuestion();
+        } else {
+            currentStepIndex = 0;
+            currentQIndex++;
+            renderQuestion();
+        }
+    }
+
+    function showFinalScreen() {
+        container.innerHTML = "";
+        document.getElementById('finalScreen').style.display = 'block';
+        progressBar.style.width = '100%';
+        
+        // 計算總錯誤
+        let totalMistakes = 0;
+        let logHtml = "<h3>詳細作答紀錄</h3><ul>";
+        
+        scoreLog.forEach(log => {
+            totalMistakes += log.mistakes;
+            let statusClass = log.mistakes === 0 ? "perfect" : "struggled";
+            let statusText = log.mistakes === 0 ? "一次通過" : `錯誤 ${log.mistakes} 次`;
+            
+            logHtml += `<li class="log-item ${statusClass}">
+                <strong>${log.q} - ${log.step}:</strong> ${statusText}
+            </li>`;
+        });
+        logHtml += "</ul>";
+        
+        // 評語判定
+        let comment = "";
+        if (totalMistakes === 0) comment = "完美！全對！";
+        else if (totalMistakes <= 5) comment = "表現優秀，思路清晰。";
+        else if (totalMistakes <= 10) comment = "做得不錯，部分觀念可再加強。";
+        else comment = "完成了作業，建議複習不熟悉的章節。";
+
+        document.getElementById('scoreArea').innerHTML = `
+            總錯誤次數：${totalMistakes}<br>
+            <span style="font-size:1rem; color:#555;">${comment}</span>
+        `;
+        document.getElementById('resultLog').innerHTML = logHtml;
+    }
+
+    // 初始化
+    renderQuestion();
+
+</script>
+
+</body>
+</html>
